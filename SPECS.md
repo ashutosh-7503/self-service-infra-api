@@ -6,13 +6,17 @@ The project is built in phases. Each phase ends with something that runs and can
 
 **Goal:** everything needed to develop runs locally.
 
-- Install Go, Terraform, Docker and the AWS CLI.
-- `docker-compose.yml` with PostgreSQL and LocalStack (S3, SQS, IAM).
+- Install Go, Terraform, Docker, the AWS CLI and `lstk` (LocalStack CLI). Use `lstk aws ...` for all manual AWS CLI calls against LocalStack. `awslocal` and the other wrapper scripts are deprecated, so don't use them. Run `lstk setup aws` once to create the `localstack` profile.
+- LocalStack is started by Docker Compose, not by `lstk start`, so `lstk` is pointed at it with `export LSTK_ENDPOINT_URL=http://localhost:4566`.
+- Create a free LocalStack account (Hobby plan, non-commercial) and get an auth token. Since March 23, 2026, the LocalStack image needs `LOCALSTACK_AUTH_TOKEN` to start.
+- `docker-compose.yml` with PostgreSQL (`postgres:18`) and LocalStack (`localstack/localstack:latest`), bound to `127.0.0.1` only. Both images were already available locally, so nothing new is pulled.
+- PostgreSQL 18+ images keep data under `/var/lib/postgresql`, so the volume is mounted there (not `/var/lib/postgresql/data`).
+- The LocalStack image has no `curl`, so its healthcheck uses `python3` (`urllib`) to call `/_localstack/health`.
 - `.env.example` listing every config variable. The real `.env` is git-ignored.
 - `Makefile` targets: `up`, `down`, `logs`.
-- Create the `tfstate` bucket in LocalStack on startup.
+- Create a versioned `tfstate` bucket with `scripts/bootstrap-localstack.sh`, run from the host with `lstk aws` after the containers are healthy. `make up` runs it. No LocalStack init hooks, because `lstk` is not available inside the container.
 
-**Done when:** `make up` starts both containers and `aws --endpoint-url http://localhost:4566 s3 ls` shows the `tfstate` bucket.
+**Done when:** `make up` starts both containers and `lstk aws s3 ls` shows the `tfstate` bucket.
 
 ## Phase 1: Terraform modules
 
@@ -111,10 +115,12 @@ The project is built in phases. Each phase ends with something that runs and can
 
 - Unit tests: validation, Terraform file generation, job state transitions.
 - Integration test: the full flow (create, check active, drift, reconcile, destroy) against docker-compose.
-- GitHub Actions workflow: `go vet`, `go test`, `terraform fmt -check`, `terraform validate` on all modules.
+- Jenkins running locally in Docker (`ci/jenkins/`), using a custom image with Go and Terraform installed.
+- `Jenkinsfile` (declarative pipeline) with stages: Checkout, `go vet`, `go test`, `terraform fmt -check`, `terraform validate` on all modules, Docker image build.
+- A Multibranch Pipeline job that polls the GitHub repo, so every branch and pull request gets a build.
 - `Dockerfile` (multi-stage, includes the Terraform binary) and an `api` service in `docker-compose.yml`.
 
-**Done when:** CI passes on a pull request and `make test` runs the integration test locally.
+**Done when:** pushing a branch triggers a green Jenkins build, and `make test` runs the integration test locally.
 
 ## Phase 9: Documentation and results
 

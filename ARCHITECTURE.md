@@ -142,7 +142,9 @@ Unique constraint on (`team`, `env`, `type`, `name`).
 ├── migrations/            # SQL schema
 ├── terraform/modules/     # s3_bucket, sqs_queue, iam_role
 ├── docker-compose.yml     # api, postgres, localstack
+├── localstack/init/       # LocalStack init hooks (creates the tfstate bucket)
 ├── Dockerfile
 ├── Makefile
-└── .github/workflows/     # CI
+├── Jenkinsfile            # CI pipeline
+└── ci/jenkins/            # Jenkins image (Go + Terraform) and compose file
 ```

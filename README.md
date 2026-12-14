@@ -46,7 +46,8 @@ Details are in [ARCHITECTURE.md](ARCHITECTURE.md).
 - [Go](https://go.dev/dl/) 1.22+
 - [Terraform](https://developer.hashicorp.com/terraform/install) 1.6+
 - [Docker](https://docs.docker.com/get-docker/) with Docker Compose
-- [AWS CLI](https://aws.amazon.com/cli/) (optional, to inspect LocalStack)
+- [AWS CLI](https://aws.amazon.com/cli/) and [lstk](https://docs.localstack.cloud/aws/developer-tools/running-localstack/lstk/) (optional, to inspect LocalStack)
+- A free [LocalStack account](https://app.localstack.cloud/) and its [auth token](https://docs.localstack.cloud/aws/getting-started/auth-token)
 
 ## Quickstart
 
@@ -55,8 +56,11 @@ git clone https://github.com/ashutosh-7503/self-service-infra-api.git
 cd self-service-infra-api
 
 cp .env.example .env    # then set your own values
+read -rs "LOCALSTACK_AUTH_TOKEN?LocalStack token: " && export LOCALSTACK_AUTH_TOKEN
 make up                 # starts the API, PostgreSQL and LocalStack
 ```
+
+The LocalStack token is exported in the shell instead of stored in `.env`. Docker Compose picks it up from the environment.
 
 Check that it is running:
 
@@ -74,6 +78,7 @@ All configuration comes from environment variables. See `.env.example`.
 | `DATABASE_URL` | PostgreSQL connection string | `postgres://user:pass@postgres:5432/infra?sslmode=disable` |
 | `API_KEYS` | Team-to-key mapping | `payments:<key>,checkout:<key>` |
 | `AWS_ENDPOINT_URL` | LocalStack endpoint | `http://localstack:4566` |
+| `LOCALSTACK_AUTH_TOKEN` | LocalStack auth token (free account), required to start LocalStack. Export it in your shell, don't put it in `.env` | |
 | `WORKER_COUNT` | Number of parallel Terraform workers | `4` |
 | `TERRAFORM_TIMEOUT` | Timeout per Terraform command | `10m` |
 | `DRIFT_CHECK_INTERVAL` | How often drift checks run | `15m` |
@@ -191,13 +196,17 @@ make up        # start all services
 make down      # stop all services
 make logs      # follow logs
 make test      # unit and integration tests
+make jenkins   # start the local Jenkins CI server on http://localhost:8081
 ```
 
-Inspect what Terraform created in LocalStack:
+CI runs on Jenkins using the declarative pipeline in `Jenkinsfile`: `go vet`, `go test`, `terraform fmt -check`, `terraform validate` and a Docker image build.
+
+Inspect what Terraform created in LocalStack. `lstk aws` runs the host AWS CLI with the LocalStack endpoint and test credentials already set. Run `lstk setup aws` once to create the `localstack` AWS profile. Because LocalStack runs through Docker Compose, point `lstk` at it first:
 
 ```bash
-aws --endpoint-url http://localhost:4566 s3 ls
-aws --endpoint-url http://localhost:4566 sqs list-queues
+export LSTK_ENDPOINT_URL=http://localhost:4566
+lstk aws s3 ls
+lstk aws sqs list-queues
 ```
 
 ## Results

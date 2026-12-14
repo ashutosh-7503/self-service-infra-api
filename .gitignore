@@ -1,0 +1,7 @@
+.kiro
+.env
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfplan
+tfplan

@@ -1,0 +1,36 @@
+  name: infra-api
+  
+  services:
+    postgres:
+      image: postgres:18
+      container_name: infra-postgres
+      environment:
+        POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
+        POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+        POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
+      ports:
+        - "127.0.0.1:5432:5432"
+      volumes:
+        - pgdata:/var/lib/postgresql
+      healthcheck:
+        test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+        interval: 5s
+        timeout: "3s"
+        retries: 10
+  
+    localstack:
+      image: localstack/localstack:latest
+      container_name: infra-localstack
+      environment:
+        LOCALSTACK_AUTH_TOKEN: ${LOCALSTACK_AUTH_TOKEN:?export LOCALSTACK_AUTH_TOKEN in your shell}
+        AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-ap-south-1}
+      ports:
+        - "127.0.0.1:4566:4566"
+      healthcheck:
+        test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:4566/_localstack/health', timeout=2)"]
+        interval: 5s
+        timeout: 3s
+        retries: 20
+  
+  volumes:
+    pgdata:
