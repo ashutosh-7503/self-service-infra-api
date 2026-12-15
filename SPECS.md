@@ -25,8 +25,10 @@ The project is built in phases. Each phase ends with something that runs and can
 - `terraform/modules/s3_bucket`: name, versioning, tags. Public access block and encryption always on.
 - `terraform/modules/sqs_queue`: name, visibility timeout, message retention, optional dead-letter queue, tags.
 - `terraform/modules/iam_role`: role with a policy scoped to given resource ARNs, using a `read` or `read-write` preset.
-- Every module has `variables.tf`, `main.tf`, `outputs.tf` and variable validation blocks.
-- An `examples/` folder that uses each module against LocalStack.
+- Every module has `variables.tf`, `main.tf`, `outputs.tf`, `versions.tf` and variable validation blocks.
+- Modules pin `hashicorp/aws` to `~> 6.0` (latest is 6.75.0) and never configure the provider themselves. The caller does.
+- An `examples/` folder that uses each module against LocalStack. Examples are run with `lstk tf init/apply/destroy`, which adds the LocalStack endpoint overrides automatically, and use local state.
+- The `iam_role` example creates a bucket and a queue with the other two modules and passes their ARNs to `iam_role`, so it also tests that the modules work together.
 
 **Done when:** `terraform apply` on each example creates the resource in LocalStack, and `terraform destroy` removes it.
 
